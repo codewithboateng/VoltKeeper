@@ -1,0 +1,2 @@
+class StationMembershipsController < ResourceController
+end

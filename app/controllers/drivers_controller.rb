@@ -1,0 +1,2 @@
+class DriversController < ResourceController
+end

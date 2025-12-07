@@ -1,0 +1,40 @@
+<div class="p-4 space-y-4 text-sm">
+  <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+    <% if current_user&.owner? %>
+      <%= link_to owner_dashboard_path, class: "flex items-center gap-3 rounded-xl border border-blue-100 bg-blue-50 px-4 py-3 text-blue-700 font-semibold hover:shadow-sm" do %>
+        <span class="inline-flex h-9 w-9 items-center justify-center rounded-full bg-blue-600 text-white text-sm font-bold">OV</span>
+        <span>Owner Dashboard</span>
+      <% end %>
+    <% end %>
+
+    <% if current_user&.manager? %>
+      <%= link_to manager_dashboard_path, class: "flex items-center gap-3 rounded-xl border border-teal-100 bg-teal-50 px-4 py-3 text-teal-700 font-semibold hover:shadow-sm" do %>
+        <span class="inline-flex h-9 w-9 items-center justify-center rounded-full bg-teal-500 text-white text-sm font-bold">MG</span>
+        <span>Manager Dashboard</span>
+      <% end %>
+    <% end %>
+  </div>
+
+  <div class="grid grid-cols-1 gap-2">
+    <%= link_to charging_stations_path, class: "flex items-center justify-between rounded-lg border border-gray-100 bg-white px-3 py-2 text-gray-800 hover:border-blue-200" do %>
+      <span class="font-semibold">Charging Stations</span>
+      <span class="text-xs text-blue-600">Manage</span>
+    <% end %>
+    <%= link_to charging_sessions_path, class: "flex items-center justify-between rounded-lg border border-gray-100 bg-white px-3 py-2 text-gray-800 hover:border-blue-200" do %>
+      <span class="font-semibold">Charging Sessions</span>
+      <span class="text-xs text-blue-600">View</span>
+    <% end %>
+    <%= link_to drivers_path, class: "flex items-center justify-between rounded-lg border border-gray-100 bg-white px-3 py-2 text-gray-800 hover:border-blue-200" do %>
+      <span class="font-semibold">Drivers</span>
+      <span class="text-xs text-blue-600">Profiles</span>
+    <% end %>
+    <%= link_to vehicles_path, class: "flex items-center justify-between rounded-lg border border-gray-100 bg-white px-3 py-2 text-gray-800 hover:border-blue-200" do %>
+      <span class="font-semibold">Vehicles</span>
+      <span class="text-xs text-blue-600">Fleet</span>
+    <% end %>
+    <%= link_to station_memberships_path, class: "flex items-center justify-between rounded-lg border border-gray-100 bg-white px-3 py-2 text-gray-800 hover:border-blue-200" do %>
+      <span class="font-semibold">Station Memberships</span>
+      <span class="text-xs text-blue-600">Access</span>
+    <% end %>
+  </div>
+</div>

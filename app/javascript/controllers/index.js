@@ -7,5 +7,14 @@ import { application } from "./application"
 import HelloController from "./hello_controller"
 application.register("hello", HelloController)
 
+import SessionCalculatorController from "./session_calculator_controller"
+application.register("session-calculator", SessionCalculatorController)
+
+import StationSwitcherController from "./station_switcher_controller"
+application.register("station-switcher", StationSwitcherController)
+
+import RefreshController from "./refresh_controller"
+application.register("refresh", RefreshController)
+
 import { registerControllers } from "@radioactive-labs/plutonium"
 registerControllers(application)

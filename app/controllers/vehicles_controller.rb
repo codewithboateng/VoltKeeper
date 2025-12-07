@@ -1,0 +1,2 @@
+class VehiclesController < ResourceController
+end

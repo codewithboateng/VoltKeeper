@@ -1,4 +1,123 @@
-@import "gem:plutonium/src/css/plutonium.css";
-
 @import "tailwindcss";
-@config '../../../tailwind.config.js';
+
+@layer components {
+
+    /* Mobile-first Table Styling (Card View) */
+    @media (max-width: 768px) {
+        table {
+            display: block;
+            width: 100%;
+        }
+
+        thead {
+            display: none;
+            /* Hide table headers on mobile */
+        }
+
+        tbody {
+            display: block;
+            width: 100%;
+        }
+
+        tr {
+            display: block;
+            margin-bottom: 1rem;
+            background-color: white;
+            border: 1px solid #e5e7eb;
+            /* gray-200 */
+            border-radius: 0.75rem;
+            /* rounded-xl */
+            box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+            padding: 1rem;
+        }
+
+        td {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0.5rem 0;
+            border-bottom: 1px solid #f3f4f6;
+            /* gray-100 */
+            text-align: right;
+        }
+
+        td:last-child {
+            border-bottom: none;
+        }
+
+        /* 
+      Attempt to use data-label if present.
+      If Plutonium doesn't add this, we rely on context or stack order.
+    */
+        td::before {
+            content: attr(data-label);
+            font-weight: 600;
+            text-align: left;
+            padding-right: 1rem;
+            color: #374151;
+            /* gray-700 */
+            font-size: 0.875rem;
+            /* text-sm */
+        }
+    }
+
+    /* Desktop Table Styling */
+    @media (min-width: 769px) {
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            border: 1px solid #e5e7eb;
+            /* gray-200 */
+            counter-reset: row-num;
+            /* Initialize counter */
+        }
+
+        th {
+            background-color: #f9fafb;
+            /* gray-50 */
+            color: #374151;
+            /* gray-700 */
+            font-weight: 600;
+            text-transform: uppercase;
+            font-size: 0.75rem;
+            /* text-xs */
+            letter-spacing: 0.05em;
+            padding: 0.75rem 1.5rem;
+            border-bottom: 1px solid #e5e7eb;
+            /* gray-200 */
+            text-align: left;
+        }
+
+        td {
+            padding: 1rem 1.5rem;
+            border-bottom: 1px solid #e5e7eb;
+            /* gray-200 */
+            color: #111827;
+            /* gray-900 */
+            font-size: 0.875rem;
+            /* text-sm */
+            white-space: nowrap;
+        }
+
+        /* Row Numbering Logic */
+        tbody tr {
+            counter-increment: row-num;
+        }
+
+        /* Assuming the '#' column is the first column */
+        tbody tr td:first-child::before {
+            content: counter(row-num);
+            font-variant-numeric: tabular-nums;
+            color: #6b7280;
+            /* gray-500 */
+        }
+
+        tbody tr:hover {
+            background-color: #fca5a5;
+            /* red-50 (using light red/pink to match brand if needed, or stick to gray) */
+            /* Actually, let's use a brand color interaction or simple gray */
+            background-color: #f9fafb;
+            /* gray-50 */
+        }
+    }
+}

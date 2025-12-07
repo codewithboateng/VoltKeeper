@@ -1,13 +1,27 @@
 class ResourceController < PlutoniumController
   include Plutonium::Resource::Controller
 
-  private def current_user
-    raise NotImplementedError, "#{self.class}#current_user must return a non nil value"
+  def resource_record_relation
+    relation = super
+
+    relation ||= current_authorized_scope if respond_to?(:current_authorized_scope, true)
+    relation = resource_class.all unless relation.is_a?(ActiveRecord::Relation)
+
+    if relation && current_user.manager? && session[:station_id].present? && resource_class.column_names.include?('charging_station_id')
+      relation = relation.where(charging_station_id: session[:station_id])
+    end
+
+    relation
   end
-  helper_method :current_user
+
+  # Expose current definition to views/forms that expect `definition`.
+  def definition
+    current_definition if respond_to?(:current_definition, true)
+  end
+  helper_method :definition
 
   private def logout_url
-    # return a logout url to render a logout link
+    destroy_user_session_path
   end
   helper_method :logout_url
 end

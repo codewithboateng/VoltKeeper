@@ -1,0 +1,141 @@
+<div class="max-w-4xl mx-auto px-4 sm:px-6 py-6">
+  <div class="mb-4 flex items-center justify-between">
+    <div>
+      <h1 class="text-2xl font-semibold text-gray-900">Record Charging Session</h1>
+      <p class="text-sm text-gray-600">Attendants log every session with precise kWh + cost.</p>
+    </div>
+    <%= link_to "Back", charging_sessions_path, class: "text-sm text-emerald-700 hover:text-emerald-900" %>
+  </div>
+
+  <%= form_with model: (@resource_record || ChargingSession.new),
+                url: charging_sessions_path,
+                data: {
+                  controller: "session-calculator",
+                  "session-calculator-rate-value": 4,
+                  "session-calculator-capacity-value": (@resource_record&.vehicle&.battery_capacity_kwh || 0)
+                },
+                class: "space-y-6" do |f| %>
+
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+      <div class="lg:col-span-2 space-y-4">
+        <div class="bg-white border border-gray-100 rounded-xl p-4 shadow-sm">
+          <h2 class="text-lg font-semibold text-gray-900 mb-3">Driver & Vehicle</h2>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <%= f.label :driver_id, "Driver", class: "block text-sm font-medium text-gray-700" %>
+              <%= f.collection_select :driver_id, Driver.all, :id, :name,
+                                      { prompt: "Select driver" },
+                                      class: "mt-1 w-full rounded-lg border-gray-300 focus:border-emerald-500 focus:ring-emerald-500" %>
+            </div>
+            <div>
+              <%= f.label :vehicle_id, "Vehicle", class: "block text-sm font-medium text-gray-700" %>
+              <% vehicle_capacities = Vehicle.pluck(:id, :battery_capacity_kwh).to_h %>
+              <%= f.select :vehicle_id,
+                           options_for_select(Vehicle.all.map { |v| ["#{v.license_plate} (#{v.battery_capacity_kwh} kWh)", v.id] }, f.object&.vehicle_id),
+                           { prompt: "Select vehicle" },
+                           class: "mt-1 w-full rounded-lg border-gray-300 focus:border-emerald-500 focus:ring-emerald-500",
+                           data: {
+                             action: "change->session-calculator#updateCapacity",
+                             "session-calculator-vehicle-capacities-value": vehicle_capacities.to_json
+                           } %>
+            </div>
+            <div>
+              <%= f.label :charging_station_id, "Station", class: "block text-sm font-medium text-gray-700" %>
+              <%= f.collection_select :charging_station_id,
+                                      current_user&.charging_stations || ChargingStation.all,
+                                      :id, :name,
+                                      { selected: session[:station_id], prompt: "Select station" },
+                                      class: "mt-1 w-full rounded-lg border-gray-300 focus:border-emerald-500 focus:ring-emerald-500" %>
+            </div>
+            <div>
+              <%= f.label :attendant_id, "Attendant", class: "block text-sm font-medium text-gray-700" %>
+              <%= f.collection_select :attendant_id, User.where(role: :attendant), :id, :email,
+                                      { selected: current_user&.id },
+                                      class: "mt-1 w-full rounded-lg border-gray-300 focus:border-emerald-500 focus:ring-emerald-500" %>
+            </div>
+          </div>
+        </div>
+
+        <div class="bg-white border border-gray-100 rounded-xl p-4 shadow-sm">
+          <h2 class="text-lg font-semibold text-gray-900 mb-3">Session Details</h2>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <%= f.label :requested_mode, "Charge Mode", class: "block text-sm font-medium text-gray-700" %>
+              <div class="mt-2 flex gap-3 text-sm">
+                <label class="inline-flex items-center gap-2">
+                  <%= f.radio_button :requested_mode, "amount",
+                                     checked: true,
+                                     data: { action: "session-calculator#toggleMode" } %>
+                  <span>Charge by amount</span>
+                </label>
+                <label class="inline-flex items-center gap-2">
+                  <%= f.radio_button :requested_mode, "full",
+                                     data: { action: "session-calculator#toggleMode" } %>
+                  <span>Full charge</span>
+                </label>
+              </div>
+            </div>
+
+            <div data-session-calculator-target="amountGroup">
+              <%= f.label :requested_amount, "Amount (GHC)", class: "block text-sm font-medium text-gray-700" %>
+              <%= f.number_field :requested_amount, step: 0.01, min: 0,
+                                 class: "mt-1 w-full rounded-lg border-gray-300 focus:border-emerald-500 focus:ring-emerald-500",
+                                 data: { action: "input->session-calculator#recalculate change->session-calculator#recalculate" } %>
+            </div>
+
+            <div>
+              <%= f.label :battery_before, "Battery % before charge", class: "block text-sm font-medium text-gray-700" %>
+              <%= f.number_field :battery_before, min: 0, max: 100, step: 1,
+                                 class: "mt-1 w-full rounded-lg border-gray-300 focus:border-emerald-500 focus:ring-emerald-500",
+                                 data: { action: "input->session-calculator#recalculate change->session-calculator#recalculate" } %>
+            </div>
+
+            <div>
+              <%= f.label :km_left_before, "KM left", class: "block text-sm font-medium text-gray-700" %>
+              <%= f.number_field :km_left_before, min: 0, step: 1,
+                                 class: "mt-1 w-full rounded-lg border-gray-300 focus:border-emerald-500 focus:ring-emerald-500" %>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="space-y-4">
+        <div class="bg-white border border-gray-100 rounded-xl p-4 shadow-sm">
+          <h3 class="text-lg font-semibold text-gray-900">Calculator</h3>
+          <p class="text-sm text-gray-600 mb-3">Live estimation based on GHC 4.00 per kWh.</p>
+          <dl class="space-y-3 text-sm">
+            <div class="flex items-center justify-between">
+              <dt class="text-gray-600">Energy (kWh)</dt>
+              <dd class="text-lg font-semibold text-gray-900" data-session-calculator-target="energyDisplay">0.0</dd>
+            </div>
+            <div class="flex items-center justify-between">
+              <dt class="text-gray-600">Total Cost (GHC)</dt>
+              <dd class="text-lg font-semibold text-gray-900" data-session-calculator-target="costDisplay">0.00</dd>
+            </div>
+            <div class="text-xs text-gray-500">
+              For full charge, energy = capacity × (100 - battery%) / 100
+            </div>
+          </dl>
+        </div>
+
+        <div class="bg-white border border-gray-100 rounded-xl p-4 shadow-sm">
+          <h3 class="text-lg font-semibold text-gray-900 mb-3">Payment & Submit</h3>
+          <div class="flex items-center gap-3 text-sm text-gray-700 mb-3">
+            <span class="inline-flex items-center rounded-full bg-emerald-50 px-3 py-1 text-emerald-700 font-semibold">Cash</span>
+            <span class="inline-flex items-center rounded-full bg-indigo-50 px-3 py-1 text-indigo-700 font-semibold">MoMo</span>
+            <span class="text-gray-500">Collect payment before submitting.</span>
+          </div>
+
+          <%= f.hidden_field :energy_kwh, data: { session_calculator_target: "energyField" } %>
+          <%= f.hidden_field :total_cost, data: { session_calculator_target: "costField" } %>
+
+          <div class="flex flex-col gap-2">
+            <%= f.submit "Save Session",
+                         class: "w-full inline-flex justify-center items-center rounded-lg bg-emerald-600 px-4 py-3 text-white font-semibold hover:bg-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-500" %>
+            <p class="text-xs text-gray-500 text-center">No payment = no session submission.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  <% end %>
+</div>
