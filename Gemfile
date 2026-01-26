@@ -67,7 +67,7 @@ group :test do
   gem "selenium-webdriver"
 end
 
-gem "plutonium", "~> 0.28.0"
+gem "plutonium", "~> 0.34.1"
 
 gem "annotated", "~> 0.1.1", group: :development
 
